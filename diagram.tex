@@ -1,0 +1,78 @@
+\begin{figure}[H]
+    \begin{center}
+        \begin{tikzpicture}[
+                vertex/.style={circle, draw, minimum size=10mm, font=\footnotesize},
+                blueedge/.style={-Stealth, thick, blue},
+                rededge/.style={-Stealth, thick, red},
+                noedge/.style={-Stealth, thick, gray},
+            ]
+
+            %------------------------------------------------------------
+            % BIPARTITE GRAPH B (LEFT)
+            %------------------------------------------------------------
+            % Left column (V_0) - better vertical spacing
+            \node[vertex] (s0) at (0,2.5) {$s_0$};
+            \node[vertex] (v0) at (0,1) {$v_0$};
+            \node[vertex] (z0) at (0,-0.5) {$z_0$};
+            \node[vertex] (k0) at (0,-2) {$k_0$};
+
+            % Right column (V_1) - aligned with left column
+            \node[vertex] (t1) at (3,2.5) {$t_1$};
+            \node[vertex] (v1) at (3,1) {$v_1$};
+            \node[vertex] (z1) at (3,-0.5) {$z_1$};
+            \node[vertex] (k1) at (3,-2) {$k_1$};
+
+            % Edges B with better curve control
+            \draw[blueedge] (s0) -- (v1);
+            \draw[rededge] (s0) to[bend left=15] (k1);
+            \draw[blueedge] (v0) -- (z1);
+            \draw[noedge] (s0) to[bend right=20] (z1);
+            \draw[rededge] (z0) to[bend right=15] (t1);
+            \draw[blueedge] (k0) -- (t1);
+
+            % Label for B - centered and properly spaced
+            \node at (1.5,3.5) {\Large \textbf{Bipartite Graph } $B$};
+
+            %------------------------------------------------------------
+            % DAG G (RIGHT)
+            %------------------------------------------------------------
+            % shift G to the right by 12 units with better positioning
+            \begin{scope}[xshift=12cm]
+
+                \node[vertex] (s) at (0,2.5) {$s$};
+                \node[vertex] (v) at (-1,0.5) {$v$};
+                \node[vertex] (k) at (1,0.5) {$k$};
+                \node[vertex] (z) at (0,-1) {$z$};
+                \node[vertex] (t) at (0,-2.5) {$t$};
+
+                % Edges G with better curves
+                \draw[blueedge] (s) to[bend right=15] (v);
+                \draw[rededge] (s) to[bend left=15] (k);
+                \draw[blueedge] (v) to[bend right=15] (z);
+                \draw[rededge] (z) -- (t);
+                \draw[blueedge] (k) to[bend left=15] (z);
+                \draw[noedge] (s) -- (z);
+
+                \node at (0,3.5) {\Large \textbf{DAG } $G$};
+
+            \end{scope}
+
+            %------------------------------------------------------------
+            % Curved arrows between B and G - positioned outside the graphs
+            %------------------------------------------------------------
+
+            % Blue curved arrow positioned above the graphs
+            \draw[blue, ultra thick, -Stealth, bend left=20]
+            (4.5,1.5) to node[above, sloped, midway, font=\small, text width=6cm, align=center]
+            {\textbf{Plot the edges corresponding\\to those chosen by maximum matching}} (10.5,1.5);
+
+            % Red curved arrow positioned below the graphs
+            \draw[red, ultra thick, -Stealth, bend left=20]
+            (10.5,-1.5) to node[below, sloped, midway, font=\small, text width=6cm, align=center]
+            {\textbf{Add the minimum number of edges\\so that R is satisfied}} (4.5,-1.5);
+
+        \end{tikzpicture}
+    \end{center}
+
+    \caption{Transformation between DAG $G$ and Bipartite Graph $B$. Blue edges represent one type of connection, red edges represent another type, and gray edges show additional relationships in the graph structures.}
+\end{figure}

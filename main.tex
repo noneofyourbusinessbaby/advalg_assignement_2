@@ -1,0 +1,291 @@
+\documentclass{article}
+
+% Unicode support
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+\usepackage{appendix}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\usepackage{footnote}
+\usepackage{physics} % for \vect and \norm
+\usepackage{float}  % to force figure placement with [H]
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% LaTeX solutions for Assignment 2 — Exercises 3 and 4
+\usepackage{mathtools}
+\usepackage{algorithm,algpseudocode}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+% Useful packages
+\usepackage{minted}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xurl}
+% Code highlighting packages
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[breaklinks=true,colorlinks=true,allcolors=blue]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\setminted{breaklines=true, fontsize=\small}
+\lstset{breaklines=true, basicstyle=\ttfamily\small}
+\theoremstyle{definition}
+\newtheorem{exercise}{Exercise}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{claim}{Claim}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+% Configure URL breaking
+\urlstyle{same}
+\title{Advanced Algorithms -  Assignment 2
+}
+\author{Hajj Hassan Nadine}
+
+\begin{document}
+\maketitle
+I relied on a variety of resources to complete this project all of which are cited in the references section. I also used AI assistance to improve the writing, vocabulary, and phrasing of this report and also for reviewing and discussing the content and give me some potential improvements.
+
+\section*{Exercises 3}
+We are given a network which can be represented as a directed graph $G=(V,E)$ with capacities $c_e$ for a given edge $e \in E$ and a feasible flow $f$. Some edges may enter the source $s$; that is, there may be edges $(v,s)$ with $v \neq s$ such that $f(e) > 0$. We are to show how to modify the flow to obtain a flow $f'$ such that $f'(e)=0$ for every edge entering $s$ where $\text{val}(f') \geq \text{val}(f)$.
+
+\vspace{1em}
+In order to solve this problem, it would be interesting to try to present the high level intuition behind. So, what does it mean for the flow of the edges entering the source to be strictly greater than zero? It means that there is some amount of flow that is being sent back to the source, along some cycle within the network or along some path from the sink. So basically we need to somehow be able to "remove" these cycles/paths that are sending flow back to the source.
+
+\subsection*{Flow construction}
+
+As mentionned, the flow being sent back can happen in two different ways :
+
+\vspace{1em}
+First, the flow might circulate in a cycle that passes through $s$: that is, there is a path from $s$ to $v$ consisting entirely of edges with positive flow. Combining this path with the edge $(v,s)$ gives a directed cycle through $s$. Such a cycle does not contribute to the net flow from $s$ to $t$; it merely moves flow around a loop. Removing it does not change the flow value.
+
+\vspace{1em}
+Second, the flow might originate at the sink $t$: there could be a path from $t$ to $v$ consisting of edges with positive flow. Together with $(v,s)$, this forms a directed path from $t$ to $s$. This represents flow that successfully reached the sink but was then sent back to the source, effectively canceling out some of the net flow that left $s$. Removing such a path increases the net flow value.
+
+\vspace{1em}
+Now in order to cancel out this flow, we should be able to find these structures. The main idea is to start at $v$ and repeatedly follow incoming edges with positive flow backward, and then we must eventually reach either $s$ or $t$. To prove this, consider the set $R$ of vertices reachable from $v$ by following such backward edges. If $R$ contains neither $s$ nor $t$, then every vertex in $R$ satisfies flow conservation. However, the edge $(v,s)$ carries positive flow out of $R$ (since $s \notin R$), while by construction no edge with positive flow enters $R$ from outside (otherwise it would be in $R$). This means the net flow out of $R$ is positive, violating the sum of flow conservation over the vertices in $R$. Thus by contradiction, $R$ must contain at least one of $s$ or $t$.
+
+\vspace{1em}
+Therefore, for every edge $(v,s)$ with $f(v,s) > 0$, there exists either a directed path from $s$ to $v$ (if $s \in R$) or a directed path from $t$ to $v$ (if $t \in R$), with all edges on the path having positive flow.
+
+\vspace{1em}
+We can now eliminate all flow entering the source by iteratively finding and removing these structures. The algorithm repeatedly picks an edge $(v,s)$ with positive flow, performs a backward search to determine whether it belongs to an $s$-cycle or a $t$-$s$ path, and then removes that structure by subtracting the minimum flow along it.
+
+\begin{algorithm}
+    \caption{Remove Flow into Source}
+    \begin{algorithmic}[1]
+        \Procedure{RemoveFlowIntoSource}{$G=(V,E), f, s, t$}
+        \While{there exists an edge $e = (v,s)$ with $f(e) > 0$}
+        \State Perform a backward search from $v$: traverse edges in reverse direction only if they have strictly positive flow, stopping as soon as $s$ or $t$ is reached.
+        \State Let $x$ be the vertex found ($s$ or $t$), and let $P$ be the reconstructed path from $x$ to $v$.
+        \State Let $C$ be the directed path/cycle formed by $P$ followed by $(v,s)$.
+        \State $\delta \gets \min\{f(e) : e \in C\}$
+        \For{each edge $e \in C$}
+        \State $f(e) \gets f(e) - \delta$
+        \EndFor
+        \EndWhile
+        \State \Return $f$
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}
+
+The backward search can be implemented by BFS or DFS on the subgraph of edges with positive flow, traversed in reverse. Starting from $v$, we explore predecessors along edges with positive flow until we encounter $s$ or $t$. The argument above guarantees that one of them will be found.
+
+\subsection*{Correctness proof}
+Now, let $f'$ be the flow obtained from $f$ by removing all $s$-cycles and $t-s$-paths. In order to prove that the solution is correct we need to show the following:
+\begin{itemize}
+    \item The resulting flow $f'$ is feasible i.e. it respects the properties of a flow (nonnegativity, capacity constraints, and flow conservation).
+    \item The value of the resulting flow $\text{val}(f') \geq \text{val}(f)$.
+    \item The flow on every edge entering the source is zero i.e. $f'(e) = 0$ for every edge $e=(v,s)$.
+\end{itemize}
+
+\subsubsection*{Feasibility}
+Each iteration modifies the flow along either a directed cycle $C$ (if $x = s$) or a directed path $R$ from $t$ to $s$ (if $x = t$). Subtracting the same amount $\delta$ from every edge of a cycle preserves flow conservation at all vertices, because each vertex loses $\delta$ on one incoming and one outgoing edge. For a path from $t$ to $s$, internal vertices again lose $\delta$ on one incoming and one outgoing edge, preserving conservation. The endpoints $t$ and $s$ are not subject to flow conservation; $t$ loses $\delta$ on an outgoing edge and $s$ loses $\delta$ on an incoming edge, which is allowed. Also, by choosing $\delta$ as the minimum current flow on the cycle we ensure $f'(e)\ge 0$ for all edges $e$. Since $f'(e)\le f(e)\le c_e$ throughout, capacity constraints remain satisfied. Thus $f'$ is a feasible flow.
+
+\subsubsection*{Flow entering the source is zero}
+Let $H=\{e\in E : f(e)>0\}$ denote the set of edges that currently carry positive flow.
+Each iteration of the algorithm chooses a directed cycle $C$ or a path $P$ containing the chosen edge $(v,s)$\footnote{Such a cycle/path always exists by the argument above} and sets $\delta=\min_{e\in C} f(e)>0$, then replaces $f(e)$ by $f(e)-\delta$ for every $e\in C$ or $P$. By definition of $\delta$ at least one edge $e_0\in C$ satisfies $f(e_0)=\delta$, hence after the update we have $f(e_0)=0$. Because flows are only ever decreased, no edge with zero flow can become positive later. Therefore the cardinality $|H|$ strictly decreases in every iteration.
+
+
+Since the graph has finitely many edges, $|H|$ cannot decrease indefinitely. Thus the while-loop must terminate
+after finitely many iterations. At termination the loop condition is false, so there is no edge $(v,s)$ with
+$f(v,s)>0$. Hence the returned flow has $f'(v,s)=0$ for every edge entering~$s$.
+
+\subsubsection*{Value of the resulting flow}
+Recall the value of a flow is
+\[
+    \operatorname{val}(f)=\sum_{(s,u)\in E} f(s,u) - \sum_{(v,s)\in E} f(v,s).
+\]
+A directed cycle that passes through $s$ contributes equally to the sum of $s$-outgoing flows and to the sum of $s$-incoming flows in the decomposition, so removing that cycle subtracts the same amount from both sums. When we remove a $t$-$s$ path, the path contains no edge leaving $s$ but does contain an edge entering $s$; thus, subtracting $\delta$ reduces only the inflow to $s$, increasing $\operatorname{val}(f)$ by $\delta$. Consequently, the flow value never decreases during the algorithm, and we have $\operatorname{val}(f') \geq \operatorname{val}(f)$.
+
+\clearpage
+\pagebreak
+\section*{Exercise 4}
+Let $G = (V,E)$ be a DAG with distinguished vertices $s$ and $t$ and property (R): every vertex is reachable from $s$ and can reach $t$. Edges have equal cost and the goal is to delete as many edges as possible while preserving (R). The bipartite graph $B$ is defined as follows: for each $v \in V$ create two vertices $v_0$ and $v_1$; create a left vertex $s_0$ and a right vertex $t_1$. For every directed edge $(u,v) \in E$ add the edge $(u_0,v_1)$ in $B$. Show how to use a maximum matching in $B$ to obtain an optimal solution (i.e., delete the maximum number of edges while preserving (R)). Prove correctness and give a time bound.
+
+\subsection*{Characterization of (R)}
+
+Recall that property (R) means: every vertex is reachable from $s$ and can reach $t$.
+
+\begin{claim}
+    Let $G$ be a DAG with distinguished vertices $s,t$.
+    Then $G$ satisfies \emph{(R)} if and only if
+    \begin{enumerate}
+        \item every vertex $v\neq s$ has at least one incoming edge, and
+        \item every vertex $v\neq t$ has at least one outgoing edge.
+    \end{enumerate}
+    Let the above property be denoted by (R').
+\end{claim}
+
+\begin{proof}
+    \textbf{($\Rightarrow$)}
+    Assume $G$ satisfies (R).
+    Take any $v\neq s$. Since $v$ is reachable from $s$, there exists a directed $s$--$v$ path.
+    Its last edge has the form $(u,v)$, thus $v$ has an incoming edge.
+    Similarly, for any $v\neq t$, since $t$ is reachable from $v$, there is a directed $v$--$t$ path.
+    Its first edge has the form $(v,z)$, thus $v$ has an outgoing edge.
+
+    \smallskip
+    \textbf{($\Leftarrow$)}
+    Now assume that $(R')$ holds.
+    Let $v$ be an arbitrary vertex.
+    Since $G$ is acyclic, it has a topological ordering.
+    We prove by induction along this topological order that every vertex is reachable from $s$. The first vertex in the topological order must be $s$, since any other vertex would have no incoming edges, contradicting $(R')$.
+    The vertex $s$ is trivially reachable from itself (base case). Assume that for some vertex $v$ in the topological order, every vertex that appears before $v$ is reachable from~$s$ (Induction hypothesis.). Let $v \neq s$ be a vertex that appears next in the topological order.
+    By assumption $(R')$, $v$ has an incoming edge $(u,v)$, and since the graph is a DAG, $u$ must appear before $v$ in the topological order.
+    By the induction hypothesis, $u$ is reachable from $s$, and therefore $v$ is also reachable from $s$ (Induction step.). Thus every vertex is reachable from $s$. We can also use a symmetric argument, by using the reverse topological ordering and outgoing edges,
+    show that every vertex can reach $t$.
+\end{proof}
+
+
+\subsection*{Some intuition and restatement of the problem}
+
+The main goal of this problem is to remove the maximum number of edges while preserving the property $(R)$, which is equivalent to the property $(R')$ proved above. So basically, for every vertex we need to keep at least one incoming edge and at least one outgoing edge in the removal process.
+
+\vspace{1em}
+Now consider the bipartite model where left vertices represent “the need for an outgoing edge” and right vertices represent “the need for an incoming edge.” Choosing a directed edge corresponds to selecting the corresponding bipartite edge, which covers both endpoints. Thus we want the set of chosen edges to cover all vertices of $B$ (an \emph{edge cover}), ensuring that each node has one incoming edge and one outgoing edge and consequently that the property $(R)$ holds. Since we keep the edges chosen in the bipartite graph and remove the rest, we want to minimize the number of edges kept in the bipartite graph (thereby maximizing the number of removed edges), which is equivalent to minimizing the size of the edge cover. So the problem can be restated as finding a minimum edge cover of $B$.
+
+\vspace{1em}
+Now how do we find a minimum edge cover of a bipartite graph? The enoncé suggests using maximum matching in the bipartite graph. Let's try an example and observe the relation between maximum matching and minimum edge cover.
+
+\vspace{1em}
+Let's take the graph $G$ shown in the figure below and its corresponding bipartite graph $B$. If we were to find a maximum matching in $B$\footnote{We can easily verify that the matching is maximum since adding any other edge would break the property of disjoint edges.} we would obtain the matching shown in blue. At this stage, property $(R)$ isn't satisfied for all vertices, as some vertices are not covered by the matching (shown in red). To cover them, we can simply add one incident edge for each uncovered vertex (also shown in red). The resulting set of edges is an edge cover, since any edge cover must include at least one edge for each uncovered vertex. But is it minimum? Yes, it is, because if we were to remove any edge from this set, one of the uncovered vertices would no longer be covered. So we can conclude that the resulting set is a minimum edge cover.
+
+\input{diagram.tex}
+
+
+\clearpage
+\pagebreak
+\subsection*{Algorithm}
+Thus we have presented a way to obtain a minimum edge cover after performing a maximum matching on a graph. But is this always the case? Yes, it is, and we will prove it in the next section. But before we proceed, let's formalize the algorithm we just described.
+\begin{algorithm}
+    \caption{Delete maximum number of edges while preserving (R)}
+    \begin{algorithmic}[1]
+        \Procedure{MaxDeleteEdges}{$G=(V,E), s,t$}
+        \State // Build bipartite graph B
+        \State $V_0 \leftarrow \{v_0: v\in V\}\setminus \{t_0\}$
+        \State $V_1 \leftarrow \{v_1: v\in V\}\setminus \{s_1\}$
+        \State $E_B \leftarrow \{(u_0,v_1): (u,v)\in E\}$
+        \State $B \leftarrow (V_0\cup V_1, E_B)$
+
+        \State $M \leftarrow \Call{MaxMatching}{B}$ // Compute maximum matching M in B
+
+        \State // Construct minimum edge cover C from M
+        \State $C \leftarrow M$
+        \For{each vertex $x\in V_0\cup V_1$}
+        \If{$x$ is unmatched in $M$}
+        \State pick any edge $e\in E_B$ incident to $x$
+        \State $C \leftarrow C \cup \{e\}$
+        \EndIf
+        \EndFor
+
+        \State $E' \leftarrow \{(u,v)\in E: (u_0,v_1)\in C\}$ // Translate C back to edges in G and keep them
+        \State \Return $E'$
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}
+\subsection*{Correctness}
+Let $|V(B)|$ denote the number of vertices in the bipartite graph $B$, let $|M|$ denote the size of the maximum matching $M$, $u$ denote the number of unmatched vertices in $B$ with respect to $M$ and let $|C|$ denote the size of the edge cover $C$ constructed from $M$. We have the following relation as a result of the construction of $C$:
+\[
+    |C| = |M| + u
+\]
+Since each edge in the matching $M$ covers two vertices (since it is a matching), and each unmatched vertex requires one additional edge to cover it (if it required more than one, then $M$ wouldn't be maximum), we have:
+\[
+    |V(B)| = 2|M| + u
+\]
+Thus :
+\[
+    |C| = |V(B)| - |M|
+\]
+By Theorem~2.2 (Gallai Identities)\cite{qngo_lecture_notes} that applies for any graph $G$ without isolated vertices we have the following : if an edge cover $L$ satisfies $|L| = n - \nu(G)$ where $n$ is the number of vertices in $G$ and $\nu(G)$ is the size of a maximum matching in $G$, then
+it achieves $\rho(G)$ (the minimum size of an edge cover), and therefore $L$ is a minimum edge cover. This means that the edge cover $C$ constructed from the maximum matching $M$ is indeed a minimum edge cover of $B$.
+\pagebreak
+
+\subsection*{Time complexity}
+
+Let $n = |V|$ and $m = |E|$ be the number of vertices and edges of the original DAG $G$.
+By construction, the bipartite graph $B$ has
+\[
+    |V(B)| = 2n - 2 = O(n)
+    \qquad\text{and}\qquad
+    |E(B)| = m.
+\]
+
+To analyse the running time, we follow the sequence of operations performed by the algorithm. We begin by constructing the bipartite graph $B$. This requires creating the two vertex sets and scanning every vertex and edge of the original graph $G$ once in order to form the edge set $E_B$, thus this runs in $O(n+m)$.
+
+\medskip
+
+Right after, we compute a maximum matching $M$ in $B$ using the augmenting-path method. Using the augmenting-path algorithm, each augmenting path can be found in
+$O(|E(B)|)=O(m)$ time, and at most $O(|V(B)|)=O(n)$ augmentations are
+performed, thus the total running time for this step is:
+\[
+    O(|V(B)| \cdot |E(B)|) = O(nm).
+\]
+
+We then build a minimum edge cover $C$ on $M$. For each vertex in $V_0\cup V_1$, we check in $O(1)$ time whether it is matched, and if it is unmatched, we scan its adjacency list to select an incident edge from $E_B$, thus this step takes $O(n+m)$ time overall.
+
+\medskip
+
+Finally, we translate each edge of the cover back to the corresponding edge in the original graph $G$. Because the size of $C$ is $O(n+m)$ (more precisely $|C|\le m$), this translation also requires only $O(n+m)$ time.
+
+\medskip
+
+To conclude, the running time of the algorithm is dominated by the computation of a maximum matching in $B$. Thus the overall running time is :
+\[
+    O(nm)
+\]
+\pagebreak
+\clearpage
+
+\begin{thebibliography}{10}
+
+    \bibitem{edge_cover}
+    \emph{Edge cover}.
+    Wikipedia, The Free Encyclopedia.
+    \url{https://en.wikipedia.org/wiki/Edge_cover#:~:text=In%20graph%20theory%2C%20an%20edge,be%20solved%20in%20polynomial%20time.}
+
+    \bibitem{qngo_lecture_notes}
+    \emph{Matching}.
+    Q. Ngo lecture nodes on matching.
+    \url{https://cse.buffalo.edu/~hungngo/classes/2004/594/notes/matching.pdf}
+
+    \bibitem{flow_decomposition}
+    \emph{Flow decomposition theorem}.
+    .
+    \url{https://theory.stanford.edu/~trevisan/cs261/lecture11.pdf}
+
+\end{thebibliography}
+\end{document}
